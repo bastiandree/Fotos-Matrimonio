@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Escanea el QR para subir tus fotos</title>
+  <title>Comparte tus recuerdos — Matrimonio Yanella & Rodrigo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #faf7f2;
@@ -12,6 +15,7 @@
       --muted: #6e665f;
       --accent: #8c6239;
       --accent-hover: #734f2d;
+      --gold: #c29b52;
       --border: #dfd6c9;
       --success-bg: #edf7ed;
       --success-text: #1e5620;
@@ -26,8 +30,11 @@
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(194, 155, 82, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(140, 98, 57, 0.08), transparent 45%);
       color: var(--text);
       min-height: 100vh;
       display: flex;
@@ -42,79 +49,69 @@
       max-width: 440px;
       display: flex;
       flex-direction: column;
-      gap: 1rem;
+      gap: 1.1rem;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 0.2rem;
+    }
+
+    .couple-tag {
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 0.35rem;
     }
 
     h1 {
-      text-align: center;
-      font-size: clamp(1.5rem, 4.5vw, 2rem);
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(2rem, 6vw, 2.7rem);
       font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+      color: var(--text);
     }
 
-    .qr-box {
+    .capture-box {
       background: var(--card);
-      border: 3px solid var(--text);
+      border: 2px solid var(--text);
       border-radius: 16px;
-      padding: 1.4rem;
+      padding: 1.5rem 1.3rem;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 1rem;
-      box-shadow: 0 8px 24px rgba(36, 33, 30, 0.06);
-    }
-
-    .qr-frame {
-      width: 210px;
-      height: 210px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.6rem;
-      display: flex;
-      align-items: center;
       justify-content: center;
-    }
-
-    .qr-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-    }
-
-    .upload-area {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
+      gap: 1rem;
+      box-shadow: 0 10px 26px rgba(36, 33, 30, 0.07);
     }
 
     .pick-btn {
       width: 100%;
-      padding: 0.9rem 1rem;
+      padding: 1.35rem 1rem;
       border: 2px dashed var(--accent);
       border-radius: 12px;
       background: #fdfbf8;
       color: var(--accent);
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 1.08rem;
       text-align: center;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: background 0.2s, border-color 0.2s;
     }
 
     .pick-btn:hover {
       background: #faf3e8;
+      border-color: var(--accent-hover);
     }
 
     .pick-sub {
       display: block;
-      font-size: 0.82rem;
+      font-size: 0.85rem;
       font-weight: 400;
       color: var(--muted);
-      margin-top: 0.15rem;
+      margin-top: 0.28rem;
     }
 
     input[type="file"] {
@@ -123,8 +120,12 @@
 
     .previews {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
       gap: 0.5rem;
+    }
+
+    .previews:empty {
+      display: none;
     }
 
     .previews img {
@@ -137,7 +138,7 @@
 
     .btn-send {
       width: 100%;
-      padding: 0.95rem 1rem;
+      padding: 1rem;
       border: none;
       border-radius: 12px;
       background: var(--accent);
@@ -186,7 +187,7 @@
       width: 100%;
       padding: 1rem 1.2rem;
       background: var(--card);
-      border: 3px solid var(--text);
+      border: 2px solid var(--text);
       border-radius: 12px;
       color: var(--text);
       text-decoration: none;
@@ -204,44 +205,35 @@
 </head>
 <body>
   <main class="container">
-    <h1>Escanea el QR para subir tus fotos</h1>
+    <header class="page-header">
+      <div class="couple-tag">Matrimonio Yanella &amp; Rodrigo</div>
+      <h1>Comparte tus recuerdos</h1>
+    </header>
 
-    <section class="qr-box">
-      <div class="qr-frame">
-        <img id="qrImage" src="" alt="Código QR para subir fotos" />
-      </div>
+    <form class="capture-box" id="uploadForm">
+      <label class="pick-btn" for="photoInput">
+        Subir o sacar fotos
+        <span class="pick-sub">Elige una o varias desde tu galería o cámara</span>
+      </label>
+      <input type="file" id="photoInput" accept="image/*" multiple />
 
-      <form class="upload-area" id="uploadForm">
-        <label class="pick-btn" for="photoInput">
-          Subir o sacar fotos
-          <span class="pick-sub">Elige una o varias desde tu galería o cámara</span>
-        </label>
-        <input type="file" id="photoInput" accept="image/*" multiple />
+      <div class="previews" id="previews"></div>
 
-        <div class="previews" id="previews"></div>
-
-        <button type="submit" class="btn-send" id="sendBtn">Confirmar y subir</button>
-        <div class="status-msg" id="statusMsg"></div>
-      </form>
-    </section>
+      <button type="submit" class="btn-send" id="sendBtn">Confirmar y subir</button>
+      <div class="status-msg" id="statusMsg"></div>
+    </form>
 
     <a href="./mural.html" class="mural-link-btn">Ver mural</a>
   </main>
 
   <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw3jH7FuKPC18MacN5XHOKWraKWz00mgfCfliuoiYi6vgU-JCFe-Voee9zdll4QGfIWzg/exec";
-    const QR_TARGET_URL = window.location.href.split("#")[0];
 
-    const qrImage = document.getElementById("qrImage");
     const uploadForm = document.getElementById("uploadForm");
     const photoInput = document.getElementById("photoInput");
     const previewsEl = document.getElementById("previews");
     const sendBtn = document.getElementById("sendBtn");
     const statusMsg = document.getElementById("statusMsg");
-
-    qrImage.src =
-      "https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=6&data=" +
-      encodeURIComponent(QR_TARGET_URL);
 
     function showStatus(type, text) {
       statusMsg.className = "status-msg show " + type;
