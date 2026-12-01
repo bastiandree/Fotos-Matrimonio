@@ -143,7 +143,6 @@
       padding: 0 0.45rem;
     }
 
-    /* Collage compacto de columnas sin huecos grandes ni filas desiguales */
     .collage-stage {
       position: relative;
       z-index: 5;
@@ -239,16 +238,18 @@
       font-style: italic;
     }
 
+    /* Visor a tamaño real con navegación izquierda / derecha y swipe */
     .lightbox {
       position: fixed;
       inset: 0;
-      background: rgba(20, 17, 14, 0.92);
+      background: rgba(20, 17, 14, 0.93);
       backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 1.2rem;
       z-index: 1000;
+      user-select: none;
     }
 
     .lightbox.open {
@@ -262,18 +263,52 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      touch-action: pan-y;
     }
 
     .lightbox-inner img {
       display: block;
       width: auto;
       height: auto;
-      max-width: 92vw;
-      max-height: 88vh;
+      max-width: 90vw;
+      max-height: 86vh;
       border-radius: 10px;
       border: 2px solid rgba(194, 155, 82, 0.45);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
       background: #1c1815;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    .lightbox-nav {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 46px;
+      height: 46px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 1.8rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, transform 0.15s;
+      z-index: 1002;
+    }
+
+    .lightbox-nav:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .lightbox-nav.prev {
+      left: 0.75rem;
+    }
+
+    .lightbox-nav.next {
+      right: 0.75rem;
     }
 
     .lightbox-close {
@@ -293,6 +328,7 @@
       align-items: center;
       justify-content: center;
       transition: background 0.2s;
+      z-index: 1002;
     }
 
     .lightbox-close:hover {
@@ -318,9 +354,11 @@
 
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Vista completa de la foto">
     <button class="lightbox-close" id="lightboxClose" aria-label="Cerrar">&times;</button>
+    <button class="lightbox-nav prev" id="lightboxPrev" aria-label="Foto anterior">&#8249;</button>
     <div class="lightbox-inner" id="lightboxInner">
       <img id="lightboxImg" src="" alt="Foto original" />
     </div>
+    <button class="lightbox-nav next" id="lightboxNext" aria-label="Foto siguiente">&#8250;</button>
   </div>
 
   <script>
@@ -334,6 +372,11 @@
     const lightboxInner = document.getElementById("lightboxInner");
     const lightboxImg = document.getElementById("lightboxImg");
     const lightboxClose = document.getElementById("lightboxClose");
+    const lightboxPrev = document.getElementById("lightboxPrev");
+    const lightboxNext = document.getElementById("lightboxNext");
+
+    let currentPhotos = [];
+    let activeIndex = -1;
 
     const PETAL_STYLES = [
       { color: "#f6c9cf", w: "14px", h: "19px", rStart: "-25deg", rEnd: "42deg" },
@@ -371,7 +414,6 @@
       }
     }
 
-    // Inclinaciones y leves desplazamientos compactos para que encajen apretadas y se distingan
     const COLLAGE_PRESETS = [
       { tilt: "-3deg", shiftX: "2px", shiftY: "0px", scale: "0.97", layer: 4 },
       { tilt: "3.5deg", shiftX: "-2px", shiftY: "2px", scale: "0.95", layer: 3 },
@@ -383,20 +425,43 @@
       { tilt: "3.2deg", shiftX: "-1px", shiftY: "1px", scale: "0.95", layer: 2 }
     ];
 
-    function openLightbox(photo) {
+    function showPhotoAt(index) {
+      if (!currentPhotos.length) return;
+      activeIndex = ((index % currentPhotos.length) + currentPhotos.length) % currentPhotos.length;
+      const photo = currentPhotos[activeIndex];
+      lightboxImg.style.transform = "translateX(0px)";
       lightboxImg.src = photo.fullUrl || photo.url || "";
+    }
+
+    function openLightbox(index) {
+      if (!currentPhotos.length) return;
+      showPhotoAt(index);
       lightbox.classList.add("open");
     }
 
     function closeLightbox() {
       lightbox.classList.remove("open");
+      lightboxImg.style.transform = "translateX(0px)";
       lightboxImg.src = "";
+      activeIndex = -1;
+    }
+
+    function goNextPhoto() {
+      if (activeIndex === -1) return;
+      showPhotoAt(activeIndex + 1);
+    }
+
+    function goPrevPhoto() {
+      if (activeIndex === -1) return;
+      showPhotoAt(activeIndex - 1);
     }
 
     function renderPhotos(photos) {
       const sorted = Array.isArray(photos)
         ? [...photos].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
         : [];
+
+      currentPhotos = sorted;
 
       if (sorted.length === 0) {
         collageStage.innerHTML = "";
@@ -424,7 +489,7 @@
         img.loading = "lazy";
 
         article.appendChild(img);
-        article.addEventListener("click", () => openLightbox(photo));
+        article.addEventListener("click", () => openLightbox(index));
         collageStage.appendChild(article);
       });
     }
@@ -441,16 +506,61 @@
       }
     }
 
+    // Deslizar con el dedo (touch swipe) izquierda / derecha
+    let touchStartX = 0;
+    let touchDeltaX = 0;
+    let isSwiping = false;
+
+    lightboxInner.addEventListener("touchstart", (e) => {
+      if (!lightbox.classList.contains("open") || !e.touches.length) return;
+      touchStartX = e.touches[0].clientX;
+      touchDeltaX = 0;
+      isSwiping = true;
+    }, { passive: true });
+
+    lightboxInner.addEventListener("touchmove", (e) => {
+      if (!isSwiping || !e.touches.length) return;
+      touchDeltaX = e.touches[0].clientX - touchStartX;
+      lightboxImg.style.transform = `translateX(${touchDeltaX * 0.45}px)`;
+    }, { passive: true });
+
+    lightboxInner.addEventListener("touchend", () => {
+      if (!isSwiping) return;
+      isSwiping = false;
+      const threshold = 55;
+      if (touchDeltaX < -threshold) {
+        goNextPhoto();
+      } else if (touchDeltaX > threshold) {
+        goPrevPhoto();
+      } else {
+        lightboxImg.style.transform = "translateX(0px)";
+      }
+      touchDeltaX = 0;
+    });
+
+    lightboxPrev.addEventListener("click", (e) => {
+      e.stopPropagation();
+      goPrevPhoto();
+    });
+
+    lightboxNext.addEventListener("click", (e) => {
+      e.stopPropagation();
+      goNextPhoto();
+    });
+
     lightboxClose.addEventListener("click", closeLightbox);
+
     lightbox.addEventListener("click", (e) => {
       if (e.target === lightbox || e.target === lightboxInner) {
         closeLightbox();
       }
     });
+
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && lightbox.classList.contains("open")) {
-        closeLightbox();
-      }
+      if (!lightbox.classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowRight") goNextPhoto();
+      if (e.key === "ArrowLeft") goPrevPhoto();
     });
 
     createFallingPetals(26);
