@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Matrimonio Rodrigo y Yanella</title>
+  <title>Matrimonio Yanella y Rodrigo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -222,6 +222,12 @@
       background: #eee7dc;
     }
 
+    .scroll-sentinel {
+      height: 24px;
+      width: 100%;
+      margin-top: 1.5rem;
+    }
+
     .empty-state {
       position: relative;
       z-index: 5;
@@ -238,7 +244,6 @@
       font-style: italic;
     }
 
-    /* Visor a tamaño real con navegación izquierda / derecha y swipe */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -347,6 +352,7 @@
 
   <main>
     <div class="collage-stage" id="collageStage"></div>
+    <div class="scroll-sentinel" id="scrollSentinel" aria-hidden="true"></div>
     <div class="empty-state" id="emptyState" style="display: none;">
       Aún no hay fotos en el mural.
     </div>
@@ -363,10 +369,12 @@
 
   <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw3jH7FuKPC18MacN5XHOKWraKWz00mgfCfliuoiYi6vgU-JCFe-Voee9zdll4QGfIWzg/exec";
-    const POLL_INTERVAL_MS = 10000;
+    const POLL_INTERVAL_MS = 15000;
+    const BATCH_SIZE = 160;
 
     const petalsLayer = document.getElementById("petalsLayer");
     const collageStage = document.getElementById("collageStage");
+    const scrollSentinel = document.getElementById("scrollSentinel");
     const emptyState = document.getElementById("emptyState");
     const lightbox = document.getElementById("lightbox");
     const lightboxInner = document.getElementById("lightboxInner");
@@ -375,7 +383,8 @@
     const lightboxPrev = document.getElementById("lightboxPrev");
     const lightboxNext = document.getElementById("lightboxNext");
 
-    let currentPhotos = [];
+    let allSortedPhotos = [];
+    let visibleCount = BATCH_SIZE;
     let activeIndex = -1;
 
     const PETAL_STYLES = [
@@ -426,15 +435,15 @@
     ];
 
     function showPhotoAt(index) {
-      if (!currentPhotos.length) return;
-      activeIndex = ((index % currentPhotos.length) + currentPhotos.length) % currentPhotos.length;
-      const photo = currentPhotos[activeIndex];
+      if (!allSortedPhotos.length) return;
+      activeIndex = ((index % allSortedPhotos.length) + allSortedPhotos.length) % allSortedPhotos.length;
+      const photo = allSortedPhotos[activeIndex];
       lightboxImg.style.transform = "translateX(0px)";
       lightboxImg.src = photo.fullUrl || photo.url || "";
     }
 
     function openLightbox(index) {
-      if (!currentPhotos.length) return;
+      if (!allSortedPhotos.length) return;
       showPhotoAt(index);
       lightbox.classList.add("open");
     }
@@ -456,57 +465,90 @@
       showPhotoAt(activeIndex - 1);
     }
 
-    function renderPhotos(photos) {
+    function createPhotoElement(photo, index) {
+      const preset = COLLAGE_PRESETS[index % COLLAGE_PRESETS.length];
+      const article = document.createElement("article");
+      article.className = "collage-piece";
+      article.dataset.id = photo.id || "";
+      article.style.setProperty("--tilt", preset.tilt);
+      article.style.setProperty("--shift-x", preset.shiftX);
+      article.style.setProperty("--shift-y", preset.shiftY);
+      article.style.setProperty("--scale", preset.scale);
+      article.style.setProperty("--layer", preset.layer);
+
+      const img = document.createElement("img");
+      img.src = photo.url || "";
+      img.alt = "Foto del matrimonio";
+      img.loading = "lazy";
+
+      article.appendChild(img);
+      article.addEventListener("click", () => openLightbox(index));
+      return article;
+    }
+
+    function appendNextBatch() {
+      if (visibleCount >= allSortedPhotos.length) return;
+      const nextLimit = Math.min(visibleCount + BATCH_SIZE, allSortedPhotos.length);
+      const fragment = document.createDocumentFragment();
+      for (let i = visibleCount; i < nextLimit; i++) {
+        fragment.appendChild(createPhotoElement(allSortedPhotos[i], i));
+      }
+      collageStage.appendChild(fragment);
+      visibleCount = nextLimit;
+    }
+
+    function renderPhotos(photos, resetLimit = false) {
       const sorted = Array.isArray(photos)
         ? [...photos].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
         : [];
 
-      currentPhotos = sorted;
+      allSortedPhotos = sorted;
 
       if (sorted.length === 0) {
         collageStage.innerHTML = "";
+        visibleCount = BATCH_SIZE;
         emptyState.style.display = "block";
         return;
       }
 
       emptyState.style.display = "none";
+
+      if (resetLimit) {
+        visibleCount = Math.min(BATCH_SIZE, sorted.length);
+      } else {
+        visibleCount = Math.min(Math.max(visibleCount, BATCH_SIZE), sorted.length);
+      }
+
+      const fragment = document.createDocumentFragment();
+      for (let i = 0; i < visibleCount; i++) {
+        fragment.appendChild(createPhotoElement(sorted[i], i));
+      }
       collageStage.innerHTML = "";
-
-      sorted.forEach((photo, index) => {
-        const preset = COLLAGE_PRESETS[index % COLLAGE_PRESETS.length];
-        const article = document.createElement("article");
-        article.className = "collage-piece";
-        article.dataset.id = photo.id || "";
-        article.style.setProperty("--tilt", preset.tilt);
-        article.style.setProperty("--shift-x", preset.shiftX);
-        article.style.setProperty("--shift-y", preset.shiftY);
-        article.style.setProperty("--scale", preset.scale);
-        article.style.setProperty("--layer", preset.layer);
-
-        const img = document.createElement("img");
-        img.src = photo.url || "";
-        img.alt = "Foto del matrimonio";
-        img.loading = "lazy";
-
-        article.appendChild(img);
-        article.addEventListener("click", () => openLightbox(index));
-        collageStage.appendChild(article);
-      });
+      collageStage.appendChild(fragment);
     }
 
-    async function syncMural() {
+    async function syncMural(isInitial = false) {
       try {
         const res = await fetch(WEB_APP_URL, { method: "GET" });
         const data = await res.json();
         if (data.status === "ok") {
-          renderPhotos(data.photos || []);
+          renderPhotos(data.photos || [], isInitial);
         }
       } catch (err) {
         // Conserva las fotos ya mostradas si hay un corte momentáneo
       }
     }
 
-    // Deslizar con el dedo (touch swipe) izquierda / derecha
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          appendNextBatch();
+        }
+      },
+      { rootMargin: "240px 0px" }
+    );
+    observer.observe(scrollSentinel);
+
     let touchStartX = 0;
     let touchDeltaX = 0;
     let isSwiping = false;
@@ -564,8 +606,8 @@
     });
 
     createFallingPetals(26);
-    syncMural();
-    setInterval(syncMural, POLL_INTERVAL_MS);
+    syncMural(true);
+    setInterval(() => syncMural(false), POLL_INTERVAL_MS);
   </script>
 </body>
 </html>
