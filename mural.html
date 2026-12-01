@@ -15,7 +15,7 @@
       --muted: #756b60;
       --gold: #c29b52;
       --sage: #6f826a;
-      --border: #e7ddd0;
+      --border: #e3d8c8;
     }
 
     * {
@@ -29,7 +29,7 @@
       background-color: var(--bg);
       color: var(--ink);
       min-height: 100vh;
-      padding: 2.2rem 1rem 4.5rem;
+      padding: 2rem 0.75rem 4.5rem;
       position: relative;
       overflow-x: hidden;
       background-image:
@@ -83,7 +83,7 @@
       position: relative;
       z-index: 5;
       max-width: 920px;
-      margin: 0 auto 2.2rem;
+      margin: 0 auto 2rem;
       text-align: center;
     }
 
@@ -96,7 +96,7 @@
       text-transform: uppercase;
       color: var(--sage);
       font-weight: 600;
-      margin-bottom: 0.55rem;
+      margin-bottom: 0.5rem;
     }
 
     .eyebrow::before,
@@ -109,7 +109,7 @@
 
     header h1 {
       font-family: "Cormorant Garamond", Georgia, serif;
-      font-size: clamp(2.3rem, 5.5vw, 3.8rem);
+      font-size: clamp(2.2rem, 5.5vw, 3.7rem);
       font-weight: 700;
       line-height: 1.05;
       letter-spacing: -0.01em;
@@ -124,7 +124,7 @@
     }
 
     .header-flourish {
-      margin: 0.85rem auto 0;
+      margin: 0.8rem auto 0;
       width: 120px;
       height: 10px;
       border-bottom: 1px solid rgba(194, 155, 82, 0.55);
@@ -143,83 +143,84 @@
       padding: 0 0.45rem;
     }
 
+    /* Collage compacto de columnas sin huecos grandes ni filas desiguales */
     .collage-stage {
       position: relative;
       z-index: 5;
-      max-width: 1320px;
+      max-width: 1360px;
       margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.35rem 0.25rem;
-      align-items: center;
-      padding: 0.4rem 0.35rem;
+      column-count: 2;
+      column-gap: 0.2rem;
+      padding: 0.25rem 0.2rem;
     }
 
     @media (min-width: 640px) {
       .collage-stage {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.45rem 0.35rem;
+        column-count: 3;
+        column-gap: 0.3rem;
+        padding: 0.3rem 0.5rem;
       }
     }
 
     @media (min-width: 1024px) {
       .collage-stage {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.55rem 0.4rem;
+        column-count: 4;
+        column-gap: 0.35rem;
+        padding: 0.35rem 0.75rem;
       }
     }
 
     .collage-piece {
+      break-inside: avoid;
       position: relative;
       background: var(--paper);
-      padding: 0.42rem 0.42rem 0.65rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
+      padding: 0.34rem 0.34rem 0.52rem;
+      margin-bottom: -0.55rem;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
       box-shadow:
-        0 10px 24px rgba(39, 34, 30, 0.12),
-        0 2px 6px rgba(194, 155, 82, 0.10);
+        0 8px 18px rgba(39, 34, 30, 0.15),
+        0 1px 4px rgba(194, 155, 82, 0.14);
       cursor: pointer;
       transform:
         rotate(var(--tilt, 0deg))
-        translate(var(--shift-x, 0px), var(--shift-y, 0px));
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+        translate(var(--shift-x, 0px), var(--shift-y, 0px))
+        scale(var(--scale, 1));
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
       z-index: var(--layer, 2);
+    }
+
+    @media (min-width: 640px) {
+      .collage-piece {
+        padding: 0.4rem 0.4rem 0.6rem;
+        margin-bottom: -0.75rem;
+      }
     }
 
     .collage-piece::after {
       content: "";
       position: absolute;
-      inset: 3px;
-      border-radius: 8px;
-      border: 1px solid rgba(194, 155, 82, 0.22);
+      inset: 2px;
+      border-radius: 7px;
+      border: 1px solid rgba(194, 155, 82, 0.25);
       pointer-events: none;
     }
 
     .collage-piece:hover {
-      transform: rotate(0deg) translate(0px, -6px) scale(1.03);
-      border-color: rgba(194, 155, 82, 0.65);
+      transform: rotate(0deg) translate(0px, -5px) scale(1.03);
+      border-color: rgba(194, 155, 82, 0.75);
       box-shadow:
-        0 22px 40px rgba(39, 34, 30, 0.20),
-        0 0 0 3px rgba(194, 155, 82, 0.14);
+        0 18px 34px rgba(39, 34, 30, 0.24),
+        0 0 0 3px rgba(194, 155, 82, 0.16);
       z-index: 15;
-    }
-
-    .collage-piece.featured {
-      grid-column: span 2;
-      padding: 0.55rem 0.55rem 0.8rem;
     }
 
     .collage-piece img {
       display: block;
       width: 100%;
       height: auto;
-      border-radius: 6px;
+      border-radius: 5px;
       background: #eee7dc;
-    }
-
-    .collage-piece.featured img {
-      max-height: 430px;
-      object-fit: cover;
     }
 
     .empty-state {
@@ -370,15 +371,16 @@
       }
     }
 
+    // Inclinaciones y leves desplazamientos compactos para que encajen apretadas y se distingan
     const COLLAGE_PRESETS = [
-      { tilt: "-2.4deg", shiftX: "0px", shiftY: "0px", layer: 4, featured: true },
-      { tilt: "3.2deg", shiftX: "-6px", shiftY: "6px", layer: 3, featured: false },
-      { tilt: "-3.4deg", shiftX: "5px", shiftY: "-6px", layer: 5, featured: false },
-      { tilt: "2.1deg", shiftX: "-5px", shiftY: "5px", layer: 2, featured: false },
-      { tilt: "-2deg", shiftX: "6px", shiftY: "-5px", layer: 4, featured: false },
-      { tilt: "3.4deg", shiftX: "-4px", shiftY: "7px", layer: 3, featured: false },
-      { tilt: "1.6deg", shiftX: "0px", shiftY: "-6px", layer: 5, featured: true },
-      { tilt: "-2.8deg", shiftX: "4px", shiftY: "5px", layer: 2, featured: false }
+      { tilt: "-3deg", shiftX: "2px", shiftY: "0px", scale: "0.97", layer: 4 },
+      { tilt: "3.5deg", shiftX: "-2px", shiftY: "2px", scale: "0.95", layer: 3 },
+      { tilt: "-3.8deg", shiftX: "3px", shiftY: "-2px", scale: "0.96", layer: 5 },
+      { tilt: "2.8deg", shiftX: "-3px", shiftY: "1px", scale: "0.94", layer: 2 },
+      { tilt: "-2.5deg", shiftX: "2px", shiftY: "-1px", scale: "0.97", layer: 4 },
+      { tilt: "4deg", shiftX: "-2px", shiftY: "2px", scale: "0.95", layer: 3 },
+      { tilt: "-2.2deg", shiftX: "1px", shiftY: "-2px", scale: "0.96", layer: 5 },
+      { tilt: "3.2deg", shiftX: "-1px", shiftY: "1px", scale: "0.95", layer: 2 }
     ];
 
     function openLightbox(photo) {
@@ -408,11 +410,12 @@
       sorted.forEach((photo, index) => {
         const preset = COLLAGE_PRESETS[index % COLLAGE_PRESETS.length];
         const article = document.createElement("article");
-        article.className = "collage-piece" + (preset.featured ? " featured" : "");
+        article.className = "collage-piece";
         article.dataset.id = photo.id || "";
         article.style.setProperty("--tilt", preset.tilt);
         article.style.setProperty("--shift-x", preset.shiftX);
         article.style.setProperty("--shift-y", preset.shiftY);
+        article.style.setProperty("--scale", preset.scale);
         article.style.setProperty("--layer", preset.layer);
 
         const img = document.createElement("img");
