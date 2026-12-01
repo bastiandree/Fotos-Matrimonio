@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Comparte tus recuerdos — Matrimonio Rodrigo & Yanella</title>
+  <title>Comparte tus recuerdos — Matrimonio Yanella & Rodrigo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -235,15 +235,15 @@
     const sendBtn = document.getElementById("sendBtn");
     const statusMsg = document.getElementById("statusMsg");
 
+    let pendingFiles = [];
+
     function showStatus(type, text) {
       statusMsg.className = "status-msg show " + type;
       statusMsg.textContent = text;
     }
 
-    photoInput.addEventListener("change", () => {
+    function renderPreviews(files) {
       previewsEl.innerHTML = "";
-      statusMsg.className = "status-msg";
-      const files = Array.from(photoInput.files || []);
       files.forEach((file) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -254,6 +254,12 @@
         };
         reader.readAsDataURL(file);
       });
+    }
+
+    photoInput.addEventListener("change", () => {
+      pendingFiles = Array.from(photoInput.files || []);
+      statusMsg.className = "status-msg";
+      renderPreviews(pendingFiles);
     });
 
     function compressImage(file, maxWidth = 1600, quality = 0.82) {
@@ -289,19 +295,21 @@
 
     uploadForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const files = Array.from(photoInput.files || []);
-      if (files.length === 0) {
+      if (pendingFiles.length === 0) {
         showStatus("err", "Primero selecciona o saca al menos una foto.");
         return;
       }
 
       sendBtn.disabled = true;
+      const totalInBatch = pendingFiles.length;
       let uploadedCount = 0;
+      const remainingFiles = [];
 
-      for (let i = 0; i < files.length; i++) {
-        showStatus("ok", `Subiendo foto ${i + 1} de ${files.length}...`);
+      for (let i = 0; i < totalInBatch; i++) {
+        const currentFile = pendingFiles[i];
+        showStatus("ok", `Subiendo foto ${i + 1} de ${totalInBatch}...`);
         try {
-          const compressed = await compressImage(files[i]);
+          const compressed = await compressImage(currentFile);
           const response = await fetch(WEB_APP_URL, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -317,15 +325,19 @@
           const result = await response.json();
           if (result.status === "ok") {
             uploadedCount++;
+          } else {
+            remainingFiles.push(currentFile);
           }
         } catch (err) {
-          // Continúa con las demás fotos si una falla
+          remainingFiles.push(currentFile);
         }
       }
 
+      pendingFiles = remainingFiles;
+      renderPreviews(pendingFiles);
       sendBtn.disabled = false;
 
-      if (uploadedCount === files.length) {
+      if (pendingFiles.length === 0) {
         showStatus(
           "ok",
           uploadedCount === 1
@@ -333,11 +345,12 @@
             : "¡Tus fotos fueron subidas correctamente!"
         );
         photoInput.value = "";
-        previewsEl.innerHTML = "";
-      } else if (uploadedCount > 0) {
-        showStatus("err", `Se subieron ${uploadedCount} de ${files.length} fotos. Inténtalo de nuevo con las restantes.`);
       } else {
-        showStatus("err", "No se pudieron subir las fotos. Inténtalo nuevamente en unos segundos.");
+        const failedCount = pendingFiles.length;
+        showStatus(
+          "err",
+          `Se han subido ${uploadedCount} fotos. Quedan ${failedCount} pendientes: vuelve a pulsar "Confirmar y subir" para intentar solo las restantes.`
+        );
       }
     });
   </script>
